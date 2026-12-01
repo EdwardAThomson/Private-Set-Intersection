@@ -91,6 +91,20 @@ add_executable(psi_session
     ${DISPUTE_SOURCE_FILES}
 )
 
+# Cross-language test vectors for the deterministic tag-mode exchange
+# (one direction, pinned seeds and element lists, JSON on stdout).
+add_executable(psi_vectors
+    tools/psi_vectors.cpp
+    src/psi_protocol.cpp
+    src/derivation.cpp
+    src/position_utils.cpp
+    src/random_utils.cpp
+    src/crypto_utils.cpp
+    src/secretbox_utils.cpp
+    src/blake3_utils.cpp
+    src/serialization_utils.cpp
+)
+
 add_executable(psi_server
     tools/psi_server.cpp
     src/psi_protocol.cpp
@@ -140,6 +154,7 @@ target_link_libraries(psi_mesh_bench sodium_external blake3 Threads::Threads)
 target_link_libraries(psi_audit sodium_external blake3 Threads::Threads)
 target_link_libraries(psi_session sodium_external blake3 Threads::Threads)
 target_link_libraries(psi_server sodium_external blake3 Threads::Threads)
+target_link_libraries(psi_vectors sodium_external blake3 Threads::Threads)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTEST REQUIRED gtest_main)
