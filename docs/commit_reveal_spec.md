@@ -69,8 +69,12 @@ subseed_P(t, lvl, dir, role)
 
 `dir` is one byte (0: P queries Q, 1: Q queries P); `role` is one byte
 (0: Bob-role scalar, 1: Alice-role blinding chain, 2: dummy padding, 3: salt).
-`H` is BLAKE3 with context `"PSI-commit-v1"`. **TBD:** exact context strings to
-be frozen at v1.0; changing any of them afterwards is a hard fork of the audit.
+`H` is BLAKE3 with context `"PSI-commit-v1"`. **Resolved (frozen, v1):** the
+context strings are exactly those declared in `src/derivation.h`
+(`PSI-turn-seed-v1`, `PSI-subseed-v1`, `PSI-commit-v1`, `PSI-dummy-v1`), plus
+the membership-tag context `PSI-membership-tag-v1` in `src/crypto_utils.cpp`,
+which is part of the frozen tag-flight format (section 5). Changing any of
+them is a hard fork of the audit.
 
 Derived values:
 
@@ -130,9 +134,39 @@ Bodies are the existing serialized forms (`serializeBobTagMessage`,
 `serializeAliceBlindedMessage`, `serializeBobTransformedMessage`).
 Both directions of a turn's query share flights: one message may carry
 `(my tags, my blinded points)` together. **TBD:** signature scheme follows the
-channel framework (Xaya channels use the chain's key scheme); binary vs current
-line-based serialization inside signed bodies (binary preferred before
-freezing, since the format becomes evidence).
+channel framework (Xaya channels use the chain's key scheme).
+
+**Resolved: the body format is the current line-based serialization, frozen
+as v1.** Binary was considered and not adopted: on Xaya the GSP is not
+gas-metered and evidence is an ordinary move, so body size matters less than
+never breaking a format that has become evidence. Every body is ASCII, laid
+out exactly as `src/serialization_utils.cpp` produces it:
+
+```
+body   = header || value_1 || ... || value_count
+header = letter || 0x20 || decimal(count) || 0x0A
+value  = base64url(32 bytes) || 0x0A
+letter: 'T' tags (serializeBobTagMessage)
+        'A' blinded points (serializeAliceBlindedMessage)
+        'R' transformed points (serializeBobTransformedMessage)
+```
+
+- `decimal(count)` is the element count in ASCII digits, no sign, no leading
+  zeros (`"0"` for an empty set).
+- `base64url` is libsodium's `sodium_base64_VARIANT_URLSAFE_NO_PADDING`:
+  alphabet `A-Z a-z 0-9 - _`, no `=` padding, so every value line is exactly
+  43 characters plus the LF, and a body is `len(header) + 44 * count` bytes.
+  There is no trailing data after the last LF.
+- `T` values are the 32-byte membership tags, in Bob's input order. `A`
+  values are the 32-byte canonical ristretto255 encodings of `r_i * H1(x_i)`,
+  in Alice's input order. `R` values are the canonical encodings of
+  `b * A_i`, in the order of the `A` body they answer.
+
+The serializer defines the format, not the parsers: the deserializers accept
+some non-canonical input (leading whitespace before the letter, extra
+characters after the count on the header line). The audit compares bytes
+against a canonical re-serialization, so a non-canonical body is always a
+mismatch.
 
 **Flight commitments as Merkle roots (channelized profile).** Where dispute
 evidence must be posted on-chain, the header additionally carries a Merkle
