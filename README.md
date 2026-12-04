@@ -108,5 +108,11 @@ The protocol is private against honest-but-curious participants. A malicious par
 - `reference/`: legacy React demo with automatic JavaScript worker fallback.
 - `reference_cpp_only/`: C++-only React demo that forwards PSI requests through a lightweight Web Worker to the backend, exposes server timings in the UI, and refuses to fall back to the original browser implementation.
 
-## Licenses
-Refer to upstream libraries for their respective licenses (libsodium, Blake3 C implementation).
+## License
+Copyright (c) 2025-2026 Edward Thomson.
+
+This library is free software under the [GNU Affero General Public License, version 3](LICENSE). You may use, study, change and share it. If you pass it on, or run a changed version as a service that others reach over a network, you must offer its source under the same license. It comes with no warranty.
+
+For use on other terms, such as inside a closed product, a commercial license can be had from [Octonion Software](https://octonion.io). Contributions are by arrangement, so that this stays possible.
+
+The libraries it builds on keep their own licenses: libsodium (ISC), and the BLAKE3 C implementation bundled under `third_party/blake3` (CC0-1.0 or Apache-2.0, from the [BLAKE3 project](https://github.com/BLAKE3-team/BLAKE3)).
