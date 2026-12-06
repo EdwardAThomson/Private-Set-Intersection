@@ -157,7 +157,10 @@ letter: 'T' tags (serializeBobTagMessage)
   alphabet `A-Z a-z 0-9 - _`, no `=` padding, so every value line is exactly
   43 characters plus the LF, and a body is `len(header) + 44 * count` bytes.
   There is no trailing data after the last LF.
-- `T` values are the 32-byte membership tags, in Bob's input order. `A`
+- `T` values are the 32-byte membership tags, sorted ascending by their own
+  bytes (never in Bob's input order: a padded set is sorted with its dummies
+  first, so in input order the place of a matched tag would give away how
+  many dummies there are, which is the set size the padding hides). `A`
   values are the 32-byte canonical ristretto255 encodings of `r_i * H1(x_i)`,
   in Alice's input order. `R` values are the canonical encodings of
   `b * A_i`, in the order of the `A` body they answer.

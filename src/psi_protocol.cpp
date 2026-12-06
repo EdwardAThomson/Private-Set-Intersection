@@ -315,6 +315,16 @@ BobInitialTagMessage bobCreateInitialTagMessageFromElements(
         message.tags[i] = keyToMembershipTag(hashPointToKey(sharedPoint));
     });
 
+    // SECURITY: send the tags sorted by their own bytes, never in input order.
+    // A padded set (padElements) is sorted with its dummies ("D:...") ahead of
+    // every real element, so in input order the place of a tag Alice matches
+    // tells her how many of Bob's elements sort before it: matching his first
+    // real element gives the number of dummies, which is the set size the
+    // padding is there to hide. Unpadded, input order says which of Bob's
+    // units the match is. Alice only looks tags up, so the order carries
+    // nothing she needs; tags are uniform, so their sorted order says nothing.
+    std::sort(message.tags.begin(), message.tags.end());
+
     message.serialized = serializeBobTagMessage(message.tags);
     return message;
 }

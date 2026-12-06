@@ -25,8 +25,11 @@
 //
 // Elements are hex-encoded in the input because real element strings may
 // contain newlines. They are handed to the protocol exactly in the given
-// order (no sorting, no padding): ordering and padding are the caller's
-// layer, and the vector pins what the protocol does with a given list.
+// order (no sorting, no padding): ordering and padding of the elements are
+// the caller's layer, and the vector pins what the protocol does with a given
+// list. One thing the protocol does itself: the tags go out sorted by their
+// own bytes, whatever the order of the elements (docs/commit_reveal_spec.md,
+// section 5).
 //
 // listDigest = SHA-256 over LE32(len(e)) || e for each element e in order.
 

@@ -238,3 +238,30 @@ Both modes coexist in psi_protocol (`runPSIProtocol` vs `runPSIProtocolTags`);
 phases 2 and 3 are shared. Tag mode is the default for `psi_server`, `psi_demo`,
 and the `psi` smoke binary; secretbox mode remains available in the library and
 is exercised by the tests and `psi_bench`.
+
+## Addendum (2026-12-06): tags are sent sorted
+
+Found while building a game on the padded tag mode. `padElements` returns the
+padded set sorted, and its dummies (`D:...`) sort ahead of every real element
+(`L...`). The tag flight carried the tags in that same order, so the place of
+a tag the receiver matched told it how many of the sender's elements sort
+before that one. Matching the sender's first real element gave the number of
+dummies exactly, and so the real set size, which is what the padding is there
+to hide. Unpadded, the place of a match said which of the sender's inputs it
+was.
+
+The fix: `bobCreateInitialTagMessageFromElements` sorts the tags by their own
+bytes before serializing. The receiver only looks tags up, so nothing else
+changes, and tags are outputs of a keyed hash, so their sorted order says
+nothing. The audit recomputes the flight through the same function and stays
+consistent.
+
+This changes the bytes of the `T` body for any set of more than one element:
+a port that pins `psi_vectors` output must regenerate its fixtures. The body's
+layout (section 5 of the spec) is unchanged.
+
+Not changed: the secretbox mode (`bobCreateInitialMessage`) still sends its
+ciphertexts in input order. It is not used with padding or by the dispute
+layer; a caller that needs the order hidden there should shuffle its input.
+
+Test: `AuditTest.TagOrderDoesNotGiveThePaddedSetSizeAway`.
