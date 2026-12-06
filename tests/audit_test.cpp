@@ -13,7 +13,9 @@
 #include <vector>
 
 #include "audit.h"
+#include "crypto_utils.h"
 #include "derivation.h"
+#include "psi_protocol.h"
 #include "serialization_utils.h"
 #include "session.h"
 #include "transcript.h"
@@ -132,6 +134,40 @@ TEST(DerivationTest, PaddingIsExactDeterministicAndNamespaced) {
 
     // Oversized input is rejected.
     EXPECT_THROW(padElements(padded, 3, seed), std::runtime_error);
+}
+
+// The tags of a padded set go out sorted by their own bytes. In the order of
+// the padded elements, the dummies ("D:...") come first, so the place of the
+// tag a receiver matched would tell it how many dummies there are, which is
+// the set size the padding hides.
+TEST(AuditTest, TagOrderDoesNotGiveThePaddedSetSizeAway) {
+    ASSERT_GE(sodium_init(), 0);
+    const auto seed = subseed(turnSeed(fixedKey(0x01), 1), 0, 0, 2);
+    const std::vector<std::string> elements = {"L1:5 5", "L1:1 2"};
+    const auto padded = padElements(elements, 16, seed);
+    const auto firstReal = static_cast<std::size_t>(
+        std::find(padded.begin(), padded.end(), "L1:1 2") - padded.begin());
+    ASSERT_EQ(firstReal, 14u);  // 14 dummies sort ahead of the two real cells
+
+    const auto message = bobCreateInitialTagMessageFromElements(padded);
+    ASSERT_EQ(message.tags.size(), 16u);
+    EXPECT_TRUE(std::is_sorted(message.tags.begin(), message.tags.end()));
+    EXPECT_EQ(deserializeBobTagMessage(message.serialized), message.tags);
+
+    // The receiver holds the first real cell and finds it, as before.
+    const auto alice = aliceProcessBobTagMessageFromElements(message.serialized, {"L1:1 2", "L1:9 9"});
+    const auto response = bobProcessAliceMessage(alice.serialized, message.state);
+    const auto matches = aliceFinalizeIntersectionTags(response.serialized, alice.state);
+    ASSERT_EQ(matches.size(), 1u);
+    EXPECT_EQ(matches[0].element, "L1:1 2");
+
+    // And the place of the tag it matched is not the place of the element.
+    // (One fixed case: with these keys the matched tag is not 15th of 16.)
+    const auto matched = keyToMembershipTag(matches[0].symmetricKey);
+    const auto place = static_cast<std::size_t>(
+        std::find(message.tags.begin(), message.tags.end(), matched) - message.tags.begin());
+    ASSERT_LT(place, 16u);
+    EXPECT_NE(place, firstReal);
 }
 
 TEST(AuditTest, TranscriptsAreByteIdenticalAcrossRuns) {
